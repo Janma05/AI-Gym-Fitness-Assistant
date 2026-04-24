@@ -1,0 +1,51 @@
+Exercise_Name,Muscle,Type
+Squat,Legs,Strength
+Push-up,Chest,Bodyweight
+Plank,Core,Static
+Lunges,Legs,Strength
+Bicep Curl,Arms,Strength
+Shoulder Press,Shoulders,Strength
+Deadlift,Back,Strength
+Pull-up,Back,Bodyweight
+Bench Press,Chest,Strength
+Incline Bench Press,Chest,Strength
+Decline Bench Press,Chest,Strength
+Chest Fly,Chest,Isolation
+Tricep Dips,Arms,Bodyweight
+Hammer Curl,Arms,Strength
+Leg Press,Legs,Machine
+Calf Raise,Legs,Isolation
+Russian Twist,Core,Core
+Mountain Climbers,Core,Cardio
+Burpees,Full Body,Cardio
+Jump Rope,Full Body,Cardio
+Lat Pulldown,Back,Machine
+Seated Row,Back,Machine
+Face Pull,Back,Isolation
+Front Raise,Shoulders,Isolation
+Lateral Raise,Shoulders,Isolation
+Arnold Press,Shoulders,Strength
+Shrugs,Shoulders,Isolation
+Glute Bridge,Glutes,Strength
+Hip Thrust,Glutes,Strength
+Step-ups,Legs,Strength
+Wall Sit,Legs,Static
+Leg Curl,Legs,Machine
+Leg Extension,Legs,Machine
+Crunches,Core,Core
+Hanging Leg Raise,Core,Core
+Cable Crunch,Core,Machine
+Reverse Crunch,Core,Core
+Skull Crushers,Arms,Strength
+Close Grip Bench Press,Arms,Strength
+Dumbbell Row,Back,Strength
+T-Bar Row,Back,Strength
+Good Morning,Back,Strength
+Kettlebell Swing,Full Body,Cardio
+Box Jump,Legs,Plyometric
+High Knees,Full Body,Cardio
+Butt Kicks,Full Body,Cardio
+Bear Crawl,Full Body,Functional
+Farmer Walk,Full Body,Strength
+Battle Ropes,Full Body,Cardio
+Sled Push,Full Body,Strength
