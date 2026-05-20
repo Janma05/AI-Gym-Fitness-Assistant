@@ -158,41 +158,62 @@ if menu == "🏠 Home":
     st.success(f"{greeting}! Ready for your workout today?")
 # -------- BMI + DIET --------
 elif menu == "🥗 Diet & BMI":
+    
+    st.write("")
+    st.subheader("🥗 BMI & Diet Recommendation")
 
-    weight = st.number_input("Weight (kg)")
-    height = st.number_input("Height (cm)")
+    weight = st.number_input("Enter Weight (kg)", min_value=1.0, step=1.0)
+    height = st.number_input("Enter Height (cm)", min_value=1.0, step=1.0)
 
     if st.button("Calculate BMI"):
-        if height > 0 and weight > 0:
-            bmi = round(weight / ((height / 100) ** 2), 2)
 
-            if bmi < 18.5:
-                category = "Underweight"
-                diet_msg = "High calorie + protein diet"
-            elif bmi < 25:
-                category = "Normal"
-                diet_msg = "Balanced diet"
-            elif bmi < 30:
-                category = "Overweight"
-                diet_msg = "Low calorie + high protein diet"
+        bmi = round(weight / ((height / 100) ** 2), 2)
+
+        # BMI Category
+        if bmi < 18.5:
+            category = "Underweight"
+            diet_msg = "High calorie + protein rich diet recommended."
+        elif bmi < 25:
+            category = "Normal"
+            diet_msg = "Balanced healthy diet recommended."
+        elif bmi < 30:
+            category = "Overweight"
+            diet_msg = "Low calorie + high protein diet recommended."
+        else:
+            category = "Obese"
+            diet_msg = "Strict fat-loss and healthy diet recommended."
+
+        # Display Results
+        st.success(f"✅ Your BMI is: {bmi}")
+        st.info(f"📌 Category: {category}")
+        st.warning(f"🥗 Diet Suggestion: {diet_msg}")
+
+        # Food Recommendation
+        if nutrition_df is not None:
+
+            nutrition_df["Calories"] = pd.to_numeric(
+                nutrition_df["Calories"], errors="coerce"
+            )
+
+            nutrition_df["Protein"] = pd.to_numeric(
+                nutrition_df["Protein"], errors="coerce"
+            )
+
+            # Food Filtering
+            recommended_foods = nutrition_df[
+                (nutrition_df["Calories"] < 400) &
+                (nutrition_df["Protein"] > 5)
+            ]
+
+            st.subheader("🍎 Recommended Foods")
+
+            if len(recommended_foods) > 0:
+                st.dataframe(
+                    recommended_foods.sample(min(5, len(recommended_foods))),
+                    use_container_width=True
+                )
             else:
-                category = "Obese"
-                diet_msg = "Strict fat loss diet"
-
-            st.success(f"BMI: {bmi} ({category})")
-            st.info(diet_msg)
-
-            if nutrition_df is not None:
-                nutrition_df["Calories"] = pd.to_numeric(nutrition_df["Calories"], errors="coerce")
-                nutrition_df["Protein"] = pd.to_numeric(nutrition_df["Protein"], errors="coerce")
-
-                df = nutrition_df[
-                    (nutrition_df["Calories"] < 400) &
-                    (nutrition_df["Protein"] > 5)
-                ]
-
-                st.subheader("🥗 Recommended Foods")
-                st.dataframe(df.sample(min(5, len(df))), use_container_width=True)
+                st.error("No suitable food recommendations found.")
 
 # -------- WORKOUT --------
 elif menu == "💪 Workout":
@@ -310,7 +331,7 @@ elif menu == "🏋️ Gym Recommender":
         else:
             st.warning("⚠️ No data available for this city yet.")
 
-# -------- 🤖 CHATBOT ---------
+# -------- 🤖 AI CHATBOT ---------
 elif menu == "🤖 AI Chatbot":
 
     import streamlit as st
@@ -322,19 +343,20 @@ elif menu == "🤖 AI Chatbot":
     st.write("")
     st.subheader("🤖 AI Fitness Chatbot")
 
-    # -------------------------
-    # SESSION
-    # -------------------------
+    # =========================
+    # SESSION STORAGE
+    # =========================
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
+    # DISPLAY OLD MESSAGES
     for msg in st.session_state.messages:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
 
-    # -------------------------
-    # INPUT
-    # -------------------------
+    # =========================
+    # USER INPUT
+    # =========================
     query = st.chat_input("Ask your fitness question...")
 
     if not query:
@@ -343,10 +365,11 @@ elif menu == "🤖 AI Chatbot":
     query = query.strip()
 
     # =========================
-    # 📌 LOAD PDF DATA (RAG)
+    # LOAD RAG
     # =========================
     @st.cache_resource
     def load_rag():
+
         from langchain_community.document_loaders import PyPDFLoader
         from langchain_community.embeddings import HuggingFaceEmbeddings
         from langchain_community.vectorstores import Chroma
@@ -359,88 +382,110 @@ elif menu == "🤖 AI Chatbot":
             "docs/Workout_Guide.pdf"
         ]
 
+        # LOAD PDFs
         for pdf in pdf_files:
             loader = PyPDFLoader(pdf)
             docs.extend(loader.load())
 
-        embedding = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+        # EMBEDDING MODEL
+        embedding = HuggingFaceEmbeddings(
+            model_name="all-MiniLM-L6-v2"
+        )
 
-        db = Chroma.from_documents(docs, embedding, persist_directory="db")
+        # VECTOR DATABASE
+        db = Chroma.from_documents(
+            docs,
+            embedding,
+            persist_directory="db"
+        )
+
         return db.as_retriever(search_kwargs={"k": 5})
 
     retriever = load_rag()
 
     # =========================
-    # 💬 USER MESSAGE
+    # USER MESSAGE
     # =========================
-    st.session_state.messages.append({"role": "user", "content": query})
+    st.session_state.messages.append({
+        "role": "user",
+        "content": query
+    })
 
     with st.chat_message("user"):
         st.markdown(query)
 
     # =========================
-    # 🤖 THINKING UI
+    # THINKING UI
     # =========================
     thinking = st.empty()
+
     for i in range(3):
         thinking.markdown(f"🤖 Thinking{'.' * (i+1)}")
         time.sleep(0.3)
 
     answer = None
-    query_lower = query.lower()
 
     # =========================
     # 🔍 PDF MATCH
     # =========================
     try:
+
         docs = retriever.invoke(query)
 
-        context = "\n".join([doc.page_content for doc in docs])
-        lines = [l.strip() for l in context.split("\n") if l.strip()]
+        context = "\n".join([
+            doc.page_content for doc in docs
+        ])
+
+        lines = [
+            line.strip()
+            for line in context.split("\n")
+            if line.strip()
+        ]
 
         best_score = 0
         best_answer = None
 
         for i in range(len(lines)):
-            if lines[i].lower().startswith("q:"):
-                q = lines[i].replace("Q:", "").lower()
 
-                score = difflib.SequenceMatcher(None, query_lower, q).ratio()
+            if lines[i].lower().startswith("q:"):
+
+                question = lines[i].replace(
+                    "Q:",
+                    ""
+                ).strip().lower()
+
+                score = difflib.SequenceMatcher(
+                    None,
+                    query.lower(),
+                    question
+                ).ratio()
 
                 if score > best_score and i + 1 < len(lines):
-                    best_score = score
-                    best_answer = lines[i + 1].replace("A:", "").strip()
 
-        if best_score > 0.7:
-            raw = best_answer
+                    next_line = lines[i + 1]
 
-            parts = raw.split(".")
-            clean = []
+                    if next_line.lower().startswith("a:"):
 
-            for p in parts:
-                p = p.strip()
-                if p and len(clean) < 5:
-                    clean.append("• " + p)
+                        best_score = score
 
-            if not clean:
-                clean = [
-                    "• Eat balanced meals",
-                    "• Exercise regularly",
-                    "• Stay consistent",
-                    "• Drink enough water",
-                    "• Avoid junk food"
-                ]
+                        best_answer = next_line.replace(
+                            "A:",
+                            ""
+                        ).strip()
 
-            answer = "\n".join(clean)
+        if best_score > 0.55 and best_answer:
+            answer = best_answer
 
     except:
-        pass
+        answer = None
 
     # =========================
-    # 🤖 OLLAMA FALLBACK
+    # OLLAMA FALLBACK
     # =========================
     if not answer:
+
         try:
+
             response = ollama.chat(
                 model="tinyllama",
                 messages=[
@@ -449,12 +494,10 @@ elif menu == "🤖 AI Chatbot":
                         "content": """
 You are a fitness assistant.
 
-STRICT RULES:
-- Give ONLY 5 bullet points
-- Each point max 6–8 words
-- No numbering
-- No paragraph
-- No explanation
+Give short natural answers.
+Do not use bullet points.
+Do not use numbering.
+Answer like a real chatbot.
 """
                     },
                     {
@@ -464,52 +507,44 @@ STRICT RULES:
                 ],
                 options={
                     "temperature": 0.2,
-                    "num_predict": 80
+                    "num_predict": 100
                 }
             )
 
-            raw_answer = response["message"]["content"]
-
-            # 🔥 CLEAN OUTPUT
-            sentences = re.split(r'\n|\d+\.\s*', raw_answer)
-
-            clean = []
-
-            for s in sentences:
-                s = s.strip()
-                if s and len(clean) < 5:
-                    s = re.sub(r'^[•\-:\d\s]+', '', s)
-                    clean.append("• " + s)
-
-            if not clean:
-                clean = [
-                    "• Eat balanced meals",
-                    "• Exercise daily",
-                    "• Stay hydrated",
-                    "• Avoid junk food",
-                    "• Stay consistent"
-                ]
-
-            answer = "\n".join(clean)
+            answer = response["message"]["content"].strip()
 
         except:
-            answer = "⚠️ Model error. Try again."
+
+            answer = (
+                "Stay consistent with your fitness journey "
+                "and focus on healthy habits daily."
+            )
 
     thinking.empty()
 
     # =========================
-    # ✨ DISPLAY ANSWER
+    # DISPLAY ANSWER
     # =========================
     with st.chat_message("assistant"):
-        msg_placeholder = st.empty()
+
+        placeholder = st.empty()
+
         full_text = ""
 
         for word in answer.split():
+
             full_text += word + " "
-            msg_placeholder.markdown(full_text)
+
+            placeholder.markdown(full_text)
+
             time.sleep(0.02)
 
-    st.session_state.messages.append({"role": "assistant", "content": answer})
+    # SAVE RESPONSE
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": answer
+    })
+
 # -------- 🧍 POSE DETECTION --------
 elif "Pose Detection" in menu:
     
